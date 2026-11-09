@@ -1,4 +1,4 @@
-import { TOKEN_KEY, UNAUTHORIZED_EVENT } from '../config';
+import { API_BASE, TOKEN_KEY, UNAUTHORIZED_EVENT } from '../config';
 
 export const getToken = (): string | null => {
     try {
@@ -25,15 +25,17 @@ export class ApiException extends Error {
     }
 }
 
+/** Cliente HTTP base. Acepta body JSON (string) o FormData (multipart). */
 export async function http<T>(path: string, options: RequestInit = {}): Promise<T> {
     const token = getToken();
+    const isForm = options.body instanceof FormData;
     const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
+        ...(isForm ? {} : { 'Content-Type': 'application/json' }),
         ...(options.headers as Record<string, string> | undefined)
     };
     if (token) headers.Authorization = `Bearer ${token}`;
 
-    const res = await fetch(`/api${path}`, { ...options, headers });
+    const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
 
     if (res.status === 401) {
         window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
@@ -53,3 +55,12 @@ export async function http<T>(path: string, options: RequestInit = {}): Promise<
     if (res.status === 204) return undefined as T;
     return (await res.json()) as T;
 }
+
+export const toQuery = (params: Record<string, string | number | undefined>) => {
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== '') q.set(k, String(v));
+    });
+    const s = q.toString();
+    return s ? `?${s}` : '';
+};

@@ -1,4 +1,5 @@
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { useEffect } from 'react';
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MAP_CENTER } from '../config';
@@ -8,6 +9,7 @@ import IncidentMarker from './IncidentMarker';
 interface Props {
     incidents: Incident[];
     pending: { lat: number; lng: number } | null;
+    focus: { lat: number; lng: number } | null;
     onMapClick: (lat: number, lng: number) => void;
 }
 
@@ -27,7 +29,15 @@ function ClickHandler({ onMapClick }: { onMapClick: (lat: number, lng: number) =
     return null;
 }
 
-export default function MapView({ incidents, pending, onMapClick }: Props) {
+function FlyTo({ focus }: { focus: { lat: number; lng: number } | null }) {
+    const map = useMap();
+    useEffect(() => {
+        if (focus) map.flyTo([focus.lat, focus.lng], 17);
+    }, [focus, map]);
+    return null;
+}
+
+export default function MapView({ incidents, pending, focus, onMapClick }: Props) {
     return (
         <MapContainer center={MAP_CENTER} zoom={15} style={{ height: '100%', width: '100%' }}>
             <TileLayer
@@ -35,6 +45,7 @@ export default function MapView({ incidents, pending, onMapClick }: Props) {
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             <ClickHandler onMapClick={onMapClick} />
+            <FlyTo focus={focus} />
             {incidents.map((i) => (
                 <IncidentMarker key={i.id} incident={i} />
             ))}
