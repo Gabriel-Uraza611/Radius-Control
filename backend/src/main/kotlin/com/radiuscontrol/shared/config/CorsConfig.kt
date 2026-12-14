@@ -1,29 +1,34 @@
 package com.radiuscontrol.shared.config
 
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.web.cors.CorsConfiguration
+import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
-import org.springframework.web.filter.CorsFilter
 
+/**
+ * Allowed origins come from app.cors.allowed-origins (env CORS_ALLOWED_ORIGINS),
+ * so a deployed domain can be added without recompiling.
+ */
 @Configuration
-class CorsConfig {
+class CorsConfig(
+    @Value("\${app.cors.allowed-origins}") private val allowedOrigins: List<String>
+) {
 
     @Bean
-    fun corsFilter(): CorsFilter {
+    fun corsConfigurationSource(): CorsConfigurationSource {
         val config = CorsConfiguration().apply {
             allowCredentials = true
-            allowedOrigins = listOf("http://localhost:5173", "http://localhost")
+            allowedOriginPatterns = allowedOrigins
             allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             allowedHeaders = listOf("*")
             exposedHeaders = listOf("Authorization")
             maxAge = 3600L
         }
 
-        val source = UrlBasedCorsConfigurationSource().apply {
+        return UrlBasedCorsConfigurationSource().apply {
             registerCorsConfiguration("/**", config)
         }
-
-        return CorsFilter(source)
     }
 }
