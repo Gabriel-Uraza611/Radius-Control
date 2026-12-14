@@ -37,7 +37,8 @@ Archivo: `.github/workflows/ci.yml`. Corre en cada pull request y en cada push a
 | #4 Despliegue y documentación a `main` | [49374041364](https://github.com/JuanPerez27/Radius-Control/actions/runs/49374041364) | 3 de 3 trabajos en verde |
 | #5 Corrección de CORS | [49379593620](https://github.com/JuanPerez27/Radius-Control/actions/runs/49379593620) | 3 de 3 trabajos en verde; 29 pruebas (versión MVP) |
 | #8 Versión mejorada (primera ejecución) | [49411370924](https://github.com/JuanPerez27/Radius-Control/actions/runs/49411370924) | Backend en verde; **frontend en rojo**: faltaba `uploadStore.ts` en el commit (defecto 13 de la sección 3). La CI evitó que llegara a `main` |
-| #8 Versión mejorada (tras la corrección) | @@RUN2@@ | @@RES2@@ |
+| #8 Versión mejorada (segunda ejecución) | [49413753393](https://github.com/JuanPerez27/Radius-Control/actions/runs/49413753393) | Backend y frontend en verde; **prueba de humo en rojo**: el registro de ciudadanos respondía 409 (defecto 16) |
+| #8 Versión mejorada (tras las correcciones) | [49414859277](https://github.com/JuanPerez27/Radius-Control/actions/runs/49414859277) | 3 de 3 trabajos en verde; 14 pruebas, 0 fallos, 0 saltadas |
 
 **Despliegue continuo:** en Render los servicios usan `autoDeployTrigger: checksPass`, así que solo se despliega lo que pasa la CI (ver `docs/DESPLIEGUE.md`).
 
@@ -67,7 +68,7 @@ Hasta el Sprint 2 el frontend funcionaba con datos simulados. Al integrarlo con 
 | 13 | La regla `uploads/` del `.gitignore` también ignoraba el código `frontend/src/uploads/` | El frontend no compilaba desde un clon limpio (detectado por la CI) | Reglas ancladas a la raíz (`/uploads/`, `/backend/uploads/`) |
 | 14 | Testcontainers 1.20 usa una API de Docker que Docker 29 ya no acepta | Las pruebas de integración no arrancaban en equipos con Docker reciente | Testcontainers 1.21.4 |
 | 15 | La prueba de humo de la CI registraba usuarios con el formato de la versión MVP | La CI habría fallado con el registro nuevo | Payload con cédula, celular y consentimiento |
-| 16 | El usuario nuevo se guardaba con JPA sin escribirse en la base antes de insertar su código de verificación por JDBC | **El registro de ciudadanos fallaba con 409** (llave foránea). Las pruebas no lo cubrían porque usaban cuentas demo; lo detectó la prueba de punta a punta por nginx | `saveAndFlush` en el registro y en los datos demo; `ApiFlowTest` ahora registra un ciudadano nuevo, repetido (409) e inválido (400) |
+| 16 | El usuario nuevo se guardaba con JPA sin escribirse en la base antes de insertar su código de verificación por JDBC | **El registro de ciudadanos fallaba con 409** (llave foránea). Las pruebas no lo cubrían porque usaban cuentas demo; lo detectaron la prueba de punta a punta local y la prueba de humo de la CI | `saveAndFlush` en el registro y en los datos demo; `ApiFlowTest` ahora registra un ciudadano nuevo, repetido (409) e inválido (400) |
 
 ## 4. Control de versiones
 
