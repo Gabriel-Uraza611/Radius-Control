@@ -20,7 +20,9 @@ class CorsConfig(
     fun corsConfigurationSource(): CorsConfigurationSource {
         val config = CorsConfiguration().apply {
             allowCredentials = true
-            allowedOriginPatterns = allowedOrigins
+            // Inside apply, a bare `allowedOrigins` would be CorsConfiguration's own (null) property,
+            // which rejects every origin: refer to this class's list explicitly.
+            allowedOriginPatterns = this@CorsConfig.allowedOrigins
             allowedMethods = listOf("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
             allowedHeaders = listOf("*")
             exposedHeaders = listOf("Authorization")
