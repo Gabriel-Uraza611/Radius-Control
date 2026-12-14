@@ -11,10 +11,10 @@ import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
 @RestController
-@RequestMapping("/api/alerts")
+@RequestMapping("/api")
 class AlertController(private val alertService: AlertService) {
 
-    @PostMapping
+    @PostMapping("/alerts")
     fun createAlert(
         @Valid @RequestBody request: CreateAlertRequest
     ): ResponseEntity<CreateAlertResponse> {

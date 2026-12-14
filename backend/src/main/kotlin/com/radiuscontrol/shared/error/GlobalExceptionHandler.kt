@@ -7,6 +7,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.validation.FieldError
@@ -43,6 +44,15 @@ class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiError.validationError(fieldErrors, request.requestURI))
     }
 
+    @ExceptionHandler(HttpMessageNotReadableException::class)
+    fun handleUnreadable(
+        ex: HttpMessageNotReadableException,
+        request: HttpServletRequest
+    ): ResponseEntity<ApiError> {
+        return ResponseEntity.badRequest()
+            .body(ApiError.of(HttpStatus.BAD_REQUEST.value(), "Bad Request", "Cuerpo de la petición inválido o incompleto", request.requestURI))
+    }
+
     @ExceptionHandler(BadCredentialsException::class)
     fun handleBadCredentials(
         ex: BadCredentialsException,
@@ -68,6 +78,15 @@ class GlobalExceptionHandler {
     ): ResponseEntity<ApiError> {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
             .body(ApiError.of(HttpStatus.NOT_FOUND.value(), "Not Found", ex.message ?: "Recurso no encontrado", request.requestURI))
+    }
+
+    @ExceptionHandler(ConflictException::class)
+    fun handleConflict(
+        ex: ConflictException,
+        request: HttpServletRequest
+    ): ResponseEntity<ApiError> {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(ApiError.of(HttpStatus.CONFLICT.value(), "Conflict", ex.message ?: "Conflicto", request.requestURI))
     }
 
     @ExceptionHandler(DataIntegrityViolationException::class)

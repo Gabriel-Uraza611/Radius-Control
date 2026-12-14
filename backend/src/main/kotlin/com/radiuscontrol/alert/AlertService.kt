@@ -1,5 +1,6 @@
 package com.radiuscontrol.alert
 
+import com.radiuscontrol.shared.error.ConflictException
 import com.radiuscontrol.user.UserService
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -42,7 +43,7 @@ class AlertService(
         if (existingIncident != null) {
             // Check if user already reported this incident
             if (alertRepository.existsByUserIdAndIncidentId(userId, existingIncident.id!!)) {
-                throw IllegalArgumentException("Ya reportaste este incidente")
+                throw ConflictException("Ya reportaste este incidente")
             }
 
             // Update existing incident

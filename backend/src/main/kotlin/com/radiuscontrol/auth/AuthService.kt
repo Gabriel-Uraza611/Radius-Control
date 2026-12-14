@@ -1,5 +1,6 @@
 package com.radiuscontrol.auth
 
+import com.radiuscontrol.shared.error.ConflictException
 import com.radiuscontrol.user.UserService
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.crypto.password.PasswordEncoder
@@ -17,7 +18,7 @@ class AuthService(
 
     fun register(request: RegisterRequest): AuthResponse {
         if (userService.existsByEmail(request.email)) {
-            throw IllegalArgumentException("Email ya registrado")
+            throw ConflictException("Email ya registrado")
         }
 
         val passwordHash = passwordEncoder.encode(request.password)
