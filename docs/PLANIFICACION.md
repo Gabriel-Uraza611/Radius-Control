@@ -120,19 +120,42 @@ Las barras rojas son la ruta crítica; la línea punteada después de cada barra
 | Frontend con datos simulados (1.4.1 a 1.4.5) | día 32 (27-oct) | 19-oct | Adelantado |
 | Backend funcional (1.3.1 a 1.3.5) | día 34 (29-oct) | 22-oct | Adelantado |
 | Integración frontend–backend (1.5.1) | día 39 (5-nov) | Sprint 3 | Retrasada al Sprint 3 |
-| Pruebas, corrección de defectos y CI (1.5.2 a 1.5.4) | día 49 (19-nov) | 14-dic (29 pruebas, 9 defectos corregidos) | Consumió el colchón de 5 días |
-| Despliegue en la nube (1.6.2) | día 56 (30-nov) | Configuración lista (`render.yaml`) | En curso para la demo |
+| Pruebas, corrección de defectos y CI (1.5.2 a 1.5.4) | día 49 (19-nov) | 14-dic (CI en GitHub Actions, 9 defectos corregidos en la primera integración) | Consumió el colchón de 5 días |
+| Versión mejorada: flujo ciudadano en 3 pasos, panel del operador, cuadrantes, evidencias y mapa de calor (recupera el alcance del Acta) | No planificada en esta red (ver sección 8) | Desarrollada del 9 al 11-nov; integrada al repositorio el 14-dic (PR #8) | Ampliación dentro del Sprint 3 |
+| Despliegue en la nube (1.6.2) | día 56 (30-nov) | Infraestructura lista (`render.yaml`, CI); la versión mejorada se despliega al fusionar el PR #8 | Dentro del límite del sprint |
 | Demo y sustentación (1.6.4) | día 60 (4-dic) | 14-dic | Dentro del límite del sprint |
 
-La construcción de backend y frontend terminó antes de lo planificado gracias al trabajo en paralelo. La integración, en cambio, se hizo en el Sprint 3: al conectar el frontend con el backend real aparecieron 8 defectos, y al desplegar en Render un noveno (ver `docs/QA.md`) y esa corrección consumió el colchón de 5 días. Además, desde el Sprint 3 el equipo pasó de tres a dos personas, lo que concentró integración, pruebas y despliegue en Kevin y Juan Manuel.
+La construcción de backend y frontend terminó antes de lo planificado gracias al trabajo en paralelo. La integración, en cambio, se hizo en el Sprint 3: al conectar el frontend con el backend real aparecieron 8 defectos, y al desplegar en Render un noveno (ver `docs/QA.md`), y esa corrección consumió el colchón de 5 días.
+
+En paralelo, durante el Sprint 3 Kevin reconstruyó el producto sobre un frontend rediseñado: backend nuevo con PostGIS, panel del operador y el flujo completo del ciudadano. Ese trabajo se hizo en local entre el 9 y el 11 de noviembre, pero se subió al repositorio el 14 de diciembre, de modo que el tablero y Git no lo mostraron durante casi un mes. Integrarlo exigió combinarlo con la CI, el Blueprint de Render y la documentación que el equipo había fusionado ese mismo día (PR #8). Lección: integrar en ramas cortas y subir cada día, aunque el trabajo no esté terminado.
+
+Desde el Sprint 3 el equipo pasó de tres a dos personas, lo que concentró integración, pruebas y despliegue en Kevin y Juan Manuel.
 
 ## 8. Cambios de alcance frente al plan original
 
-| Plan original | Entregado | Tipo | Justificación |
+Tras el Sprint 2 el alcance se redujo para asegurar un MVP en tiempo real (primera tabla). En el Sprint 3, con el MVP integrado y probado, la versión mejorada recuperó la mayor parte de lo que el Acta pedía (segunda tabla).
+
+**Ajustes tras el Sprint 2 (versión MVP):**
+
+| Plan original | Entregado en el MVP | Tipo | Justificación |
 |---|---|---|---|
-| Modelo geoespacial con polígonos de cuadrantes policiales y cruce GPS–cuadrante | Mapa de Tuluá con Leaflet y ubicación por coordenadas | Reducción | Los polígonos (GeoJSON) eran el riesgo más alto del plan; el MVP se centra en el reporte y la alerta |
-| Evidencia multimedia en el reporte | Reporte con categoría, descripción y ubicación | Reducción | Requería almacenamiento de archivos; se dejó para una versión posterior |
+| Modelo geoespacial con polígonos de cuadrantes policiales y cruce GPS–cuadrante | Mapa de Tuluá con Leaflet y ubicación por coordenadas | Reducción | Los polígonos (GeoJSON) eran el riesgo más alto del plan; el MVP se centró en el reporte y la alerta |
+| Evidencia multimedia en el reporte | Reporte con categoría, descripción y ubicación | Reducción | Requería almacenamiento de archivos |
 | Panel del operador y mapa de calor con actualización cada 60 s | Lista de incidentes activos de las últimas 24 horas en tiempo real | Reducción | Se priorizó la alerta en tiempo real para todos los usuarios |
-| Pruebas de carga y latencia | 29 pruebas unitarias y de integración automatizadas | Ajuste | Las pruebas automatizadas protegen las reglas del negocio en cada cambio |
+| Pruebas de carga y latencia | Pruebas unitarias y de integración automatizadas | Ajuste | Las pruebas automatizadas protegen las reglas del negocio en cada cambio |
 | — | Detección de reportes duplicados (misma categoría, 150 m, 30 min) | Ampliación | Evita alertas repetidas del mismo incidente |
 | — | Integración continua (GitHub Actions) y despliegue con Docker en Render | Ampliación | Requisito de calidad y despliegue del Sprint 3 |
+
+**Versión mejorada (Sprint 3, PR #8):**
+
+| Requisito del Acta | Entregado | Tipo | Justificación |
+|---|---|---|---|
+| Autenticar ciudadanos y operadores | Dos roles. El ciudadano se registra con cédula, celular y consentimiento (Ley 1581), verifica el correo con un código y puede recuperar la contraseña; el operador tiene su propia vista | Recuperado y ampliado | Reportes trazables a una persona real; menos alertas falsas |
+| Asignar el cuadrante automáticamente | 5 cuadrantes como polígonos PostGIS; cada alerta se asigna por ubicación | Recuperado (con plan B de R.03) | Los polígonos son **aproximados**, dibujados por el equipo, mientras la Policía no entregue los oficiales |
+| Adjuntar evidencia (foto/audio) | Hasta 2 fotos, 1 video y 1 audio de 60 s por reporte; las fotos se comprimen en el celular | Recuperado | Se envían después de la alerta para no retrasarla (R.06, R.08) |
+| Visualizar alertas en el panel en menos de 3 s | Panel del operador: indicadores del turno, cola, mapa con capa de calor y expediente; alerta en ≈ 90 ms en pruebas locales | Recuperado | Es el usuario que atiende las alertas; sin él el sistema no cierra el ciclo |
+| Generar mapas de calor | Capa de calor en el mapa del panel, activable | Recuperado | Análisis por zonas para el operador |
+| — | Estados Recibida → En revisión → Atendida (solo hacia adelante), radicado e historial del ciudadano | Ampliación | Seguimiento del caso para el ciudadano |
+| Detección de duplicados (150 m, 30 min, mismo reporte) | Agrupación por cuadra: mismo tipo, ≤ 100 m y ≤ 20 min, **cada ciudadano conserva su radicado** y el estado se propaga a todos | Ajuste | Una cuadra es más precisa que 150 m; separar radicados permite avisar a cada reportante |
+| — | Unidades en campo (patrullas y ambulancias en el mapa) | Excluido | Requiere integración con la Policía; el operador las gestiona por fuera |
+| Integración con CAD 123 | No incluida | Excluido (restricción del Acta) | Sin acuerdo con la línea 123 |

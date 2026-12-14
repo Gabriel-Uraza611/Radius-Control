@@ -32,7 +32,7 @@ class AuthService(
         if (users.existsByDocumentNumber(req.documentNumber)) {
             throw ApiException.conflict("DOCUMENT_TAKEN", "Ya existe una cuenta con esa cédula")
         }
-        val user = users.save(
+        val user = users.saveAndFlush(
             User(
                 role = Role.CITIZEN,
                 fullName = req.fullName.trim().replace(Regex("\\s+"), " "),

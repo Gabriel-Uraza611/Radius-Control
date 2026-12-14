@@ -80,6 +80,22 @@ class ApiFlowTest {
             post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content("""{"identifier":"laura.gomez@example.com","password":"mala1234"}""")
         ).andExpect(status().isUnauthorized)
 
+        // Registro de un ciudadano nuevo: queda sin verificar y recibe token; correo o cédula repetidos → 409
+        val registro = """{"fullName":"Ciudadana Nueva","documentNumber":"1234509876","email":"nueva@example.com",
+            "phone":"3001234567","password":"password123","acceptsDataPolicy":true}"""
+        val nueva = mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(registro))
+            .andExpect(status().isCreated).body()
+        assertThat(nueva["token"].asText()).isNotBlank()
+        assertThat(nueva["user"]["emailVerified"].asBoolean()).isFalse()
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(registro))
+            .andExpect(status().isConflict)
+        // Datos inválidos (sin consentimiento, celular mal escrito) → 400
+        mvc.perform(
+            post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content(
+                """{"fullName":"X Y Z","documentNumber":"12","email":"malo","phone":"123","password":"corta","acceptsDataPolicy":false}"""
+            )
+        ).andExpect(status().isBadRequest)
+
         // Ciudadano sin verificar no puede reportar
         val santiago = login("santiago.arango@example.com", "Ciudadano123")
         createAlert(santiago, 4.0800, -76.1900).andExpect(status().isForbidden)

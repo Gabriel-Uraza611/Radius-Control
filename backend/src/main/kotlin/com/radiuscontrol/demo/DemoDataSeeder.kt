@@ -204,7 +204,7 @@ class DemoDataSeeder(
         // ---- Ciudadanos ----
         val hash = encoder.encode(citizenPassword)
         val ids = citizens.associate { c ->
-            val user = users.findByEmail(c.email) ?: users.save(
+            val user = users.findByEmail(c.email) ?: users.saveAndFlush(
                 User(
                     role = Role.CITIZEN, fullName = c.name, documentNumber = c.doc, email = c.email, phone = c.phone,
                     passwordHash = hash, dataConsentAt = now.minusDays(30),
