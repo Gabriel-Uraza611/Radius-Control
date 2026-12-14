@@ -52,5 +52,6 @@
 | ¿Por qué WebSocket y no consultar cada X segundos? | Menos latencia y menos carga: el servidor empuja el aviso una sola vez a todos |
 | ¿Cómo protegen los datos personales? | Contraseñas con BCrypt, JWT firmado, los incidentes no exponen al usuario, secretos fuera del repositorio |
 | ¿Qué pasa si el backend se cae? | El cliente STOMP se reconecta cada 3 s; los datos están en PostgreSQL |
+| ¿Dónde está la vista de la policía o del operador? | No está en el MVP: el panel del operador quedó fuera por alcance (`docs/PLANIFICACION.md`, cambios de alcance). Hoy todos los usuarios conectados reciben en tiempo real el incidente ya agrupado, así que una patrulla vería un robo con 10 reportes y no 10 alertas. El siguiente paso es un rol de operador con su propia vista para atender y cerrar incidentes; el backend ya está separado en módulos para agregarlo |
 | ¿Cómo escalaría? | Broker externo (RabbitMQ) para varias instancias y consultas espaciales con PostGIS (ver deuda técnica en `docs/QA.md`) |
 | ¿Qué pruebas tienen? | 16 unitarias y 13 de integración contra PostgreSQL real con Testcontainers, en cada PR |
