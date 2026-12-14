@@ -1,71 +1,58 @@
 package com.radiuscontrol.shared.config
 
 import com.radiuscontrol.auth.JwtAuthFilter
-import com.radiuscontrol.auth.StompAuthInterceptor
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
-import org.springframework.security.authentication.AuthenticationManager
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration
+import org.springframework.http.HttpStatus
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
-import org.springframework.messaging.simp.config.MessageBrokerRegistry
-import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker
-import org.springframework.web.socket.config.annotation.StompEndpointRegistry
-import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer
 
+/**
+ * Autorización por ruta (ver docs/PLAN_BACKEND_Y_BD.md §3.4).
+ * Las rutas de cada módulo se irán agregando en sus fases; lo no listado exige estar autenticado.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-@EnableWebSocketMessageBroker
-class SecurityConfig(
-    private val jwtAuthFilter: JwtAuthFilter,
-    private val stompAuthInterceptor: StompAuthInterceptor
-) : WebSocketMessageBrokerConfigurer {
+class SecurityConfig(private val jwtAuthFilter: JwtAuthFilter) {
 
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
             .csrf { it.disable() }
+            .cors { }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
             .authorizeHttpRequests { auth ->
                 auth
+                    .requestMatchers("/actuator/health/**", "/actuator/health").permitAll()
+                    .requestMatchers("/api/auth/me").authenticated()
                     .requestMatchers("/api/auth/**").permitAll()
-                    .requestMatchers("/ws/**").permitAll() // STOMP auth handled by interceptor
-                    .requestMatchers("/actuator/health").permitAll()
+                    .requestMatchers("/ws/**").permitAll() // la autenticación STOMP la hace StompAuthInterceptor
+                    .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll() // protegido con URL firmada
+                    // Ciudadano
+                    .requestMatchers(HttpMethod.POST, "/api/alerts").hasRole("CITIZEN")
+                    .requestMatchers(HttpMethod.GET, "/api/alerts/mine").hasRole("CITIZEN")
+                    .requestMatchers(HttpMethod.POST, "/api/alerts/*/attachments").hasRole("CITIZEN")
+                    // Operador
+                    .requestMatchers("/api/dispatch/**", "/api/quadrants/**").hasRole("OPERATOR")
+                    .requestMatchers("/api/alerts/*/status", "/api/alerts/*/dispatch", "/api/alerts/*/notify",
+                        "/api/alerts/*/log", "/api/alerts/*/unlink").hasRole("OPERATOR")
+                    // GET /api/alerts/{id} y /api/geo/**: cualquier usuario autenticado (el servicio valida el dueño)
                     .anyRequest().authenticated()
             }
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter::class.java)
-
         return http.build()
     }
 
     @Bean
     fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
-
-    @Bean
-    fun authenticationManager(config: AuthenticationConfiguration): AuthenticationManager =
-        config.authenticationManager
-
-    override fun configureMessageBroker(registry: MessageBrokerRegistry) {
-        registry.enableSimpleBroker("/topic")
-        registry.setApplicationDestinationPrefixes("/app")
-    }
-
-    override fun registerStompEndpoints(registry: StompEndpointRegistry) {
-        registry.addEndpoint("/ws")
-            .setAllowedOrigins("http://localhost:5173", "http://localhost")
-            .withSockJS() // Enable SockJS fallback for broader compatibility
-    }
-
-    override fun configureClientInboundChannel(registration: org.springframework.messaging.simp.config.ChannelRegistration) {
-        registration.interceptors(stompAuthInterceptor)
-    }
 }
