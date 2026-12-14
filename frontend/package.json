@@ -10,7 +10,6 @@
     },
     "dependencies": {
         "@stomp/stompjs": "^7.0.0",
-        "@vis.gl/react-google-maps": "^1.4.0",
         "leaflet": "^1.9.4",
         "lucide-react": "^0.460.0",
         "react": "^18.3.1",

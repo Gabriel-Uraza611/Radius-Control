@@ -26,7 +26,7 @@ import org.testcontainers.utility.DockerImageName
 /** Flujo de punta a punta sobre la API con los datos demo cargados. */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @TestPropertySource(
     properties = [
         "app.jwt.secret=test-secret-test-secret-test-secret-1234",

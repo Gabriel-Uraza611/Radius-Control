@@ -36,7 +36,8 @@ class SecurityConfig(private val jwtAuthFilter: JwtAuthFilter) {
                     .requestMatchers("/actuator/health/**", "/actuator/health").permitAll()
                     .requestMatchers("/api/auth/me").authenticated()
                     .requestMatchers("/api/auth/**").permitAll()
-                    .requestMatchers("/ws/**").permitAll() // la autenticación STOMP la hace StompAuthInterceptor
+                    .requestMatchers("/ws", "/ws/**").permitAll() // la autenticación STOMP la hace StompAuthInterceptor
+                    .requestMatchers("/error").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll() // protegido con URL firmada
                     // Ciudadano
                     .requestMatchers(HttpMethod.POST, "/api/alerts").hasRole("CITIZEN")

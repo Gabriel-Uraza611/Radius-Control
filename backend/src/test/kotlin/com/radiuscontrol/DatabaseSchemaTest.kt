@@ -21,7 +21,7 @@ import org.testcontainers.utility.DockerImageName
  * aplica las reglas de negocio básicas y que el operador inicial se crea.
  */
 @SpringBootTest
-@Testcontainers
+@Testcontainers(disabledWithoutDocker = true)
 @TestPropertySource(
     properties = [
         "app.jwt.secret=test-secret-test-secret-test-secret-1234",

@@ -1,0 +1,51 @@
+# nginx config template. At container start the official nginx image renders it
+# (envsubst) into /etc/nginx/conf.d/default.conf, replacing only the variables
+# allowed by NGINX_ENVSUBST_FILTER in the Dockerfile: PORT, BACKEND_URL and
+# NGINX_LOCAL_RESOLVERS. nginx's own $variables are left untouched.
+#
+#   docker compose: PORT=80, BACKEND_URL=http://backend:8080
+#   Render:         PORT set by Render, BACKEND_URL=https://<backend>.onrender.com
+
+# Resolve the backend per request (cached 30 s) instead of once at startup:
+# nginx starts even if the backend is not up yet and follows DNS changes.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+
+server {
+  listen ${PORT};
+  root /usr/share/nginx/html;
+  index index.html;
+
+  # Using a variable in proxy_pass is what enables the per-request resolution
+  set $backend "${BACKEND_URL}";
+
+  # https backends (Render): send the hostname (SNI) and verify the certificate.
+  # The Host header sent upstream is the backend's own host ($proxy_host, nginx's default),
+  # which is what Render routes on.
+  proxy_ssl_server_name on;
+  proxy_ssl_verify on;
+  proxy_ssl_verify_depth 3;
+  proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+
+  location /api/ {
+    proxy_pass $backend;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header X-Real-IP $remote_addr;
+    # A free backend that was asleep can take a couple of minutes to answer
+    proxy_read_timeout 180s;
+    # Evidence uploads (photos, video up to 30 MB, audio); nginx's default is 1 MB
+    client_max_body_size 32m;
+  }
+
+  location /ws {
+    proxy_pass $backend;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "Upgrade";
+    proxy_read_timeout 3600s;
+  }
+
+  location / {
+    try_files $uri /index.html;
+  }
+}
