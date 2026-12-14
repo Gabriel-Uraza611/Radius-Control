@@ -107,4 +107,6 @@ La versión mejorada (ciudadano con verificación de correo, panel del operador,
 
 4. **Verificar:** `/actuator/health` responde `UP`; en la aplicación, inicia sesión como `laura.gomez@example.com` / `Ciudadano123` (ciudadana) y como el operador.
 
+5. **Cuadrantes.** La migración V7 se aplica sola al arrancar. Los 5 cuadrantes vienen *aproximados*; cuando la Policía entregue los límites oficiales, el operador los carga en **Mapa de Cuadrantes** (`/operador/cuadrantes`): pega las coordenadas (una por línea, `latitud, longitud`) o el GeoJSON oficial, marca «límites oficiales» y guarda. Las alertas nuevas se asignan con la forma nueva sin redesplegar. Ojo: el paso 1 (vaciar la base) también borra los cuadrantes cargados.
+
 **Límites de esta versión en el plan gratuito:** las evidencias (fotos, video, audio) se guardan en el disco temporal del servicio, así que se pierden en cada redespliegue o reinicio. Los datos de demostración se crean al primer arranque con la base vacía y sus horas son relativas a ese momento; para refrescarlos antes de la sustentación, repite el paso 1 y redespliega el backend.
