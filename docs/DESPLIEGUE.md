@@ -16,20 +16,14 @@ Todo usa el plan gratuito y la región `virginia` (la más cercana a Colombia en
 
 ## 1. Antes de empezar
 
-- **Rama.** Render despliega la rama que elijas al crear el Blueprint. Lo normal es `main`, que tendrá estos cambios cuando se fusionen los PR de `feature/qa-ci-despliegue` y `feature/despliegue-render`. Para probar antes, puedes elegir `feature/despliegue-render`.
-- **Acceso al repositorio.** El repositorio es de la cuenta `Gabriel-Uraza611`. Render solo ve los repositorios donde su app de GitHub está instalada, y en una cuenta personal solo el dueño puede instalarla. Hay tres caminos:
-
-  | Opción | Qué hacer | Despliegue automático |
-  |---|---|---|
-  | **A (recomendada)** | Gabriel instala la app de Render en su GitHub ([github.com/apps/render/installations/new](https://github.com/apps/render/installations/new)) con acceso a `Radius-Control` y crea el Blueprint desde su cuenta de Render. | Sí |
-  | **B** | Como el repositorio es público, abrir `https://render.com/deploy?repo=https://github.com/Gabriel-Uraza611/Radius-Control`. Para otra rama: agregar `/tree/<rama>` al final. | No: hay que redesplegar a mano después de cada cambio |
-  | **C** | Hacer un fork en tu cuenta y conectar el fork. | Sí, pero hay que sincronizar el fork para traer los cambios |
+- **Rama.** Render despliega `main`.
+- **Acceso al repositorio.** El repositorio es de la cuenta `JuanPerez27`. Render solo ve los repositorios donde su app de GitHub está instalada, y en una cuenta personal solo el dueño puede instalarla: se instala desde [github.com/apps/render/installations/new](https://github.com/apps/render/installations/new) con acceso solo a `Radius-Control`. Con eso, cada cambio fusionado en `main` se despliega solo.
 
 ## 2. Crear el Blueprint
 
 1. Entra a [dashboard.render.com](https://dashboard.render.com) (puedes iniciar sesión con GitHub).
-2. **New → Blueprint** y pulsa **Connect** junto al repositorio `Radius-Control` (con la opción B, el enlace del paso anterior abre directamente este formulario).
-3. Escribe un nombre (por ejemplo `radius-control`), elige la rama y deja **Blueprint Path** en `render.yaml`.
+2. **New → Blueprint** y pulsa **Connect** junto al repositorio `Radius-Control`.
+3. Escribe un nombre (por ejemplo `radius-control`), elige la rama `main` y deja **Blueprint Path** en `render.yaml`.
 4. Render pide las dos variables que no están en el archivo. Escríbelas **sin barra final**:
 
    | Servicio | Variable | Valor |
