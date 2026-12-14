@@ -181,3 +181,29 @@ export interface RegisterRequest {
     password: string;
     acceptsDataPolicy: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Administración de cuadrantes (operador)
+// ---------------------------------------------------------------------------
+/** GET /quadrants/geometry · polygon = vértices [lat, lng] del borde, sin repetir el primero. */
+export interface QuadrantDetail {
+    id: string;
+    number: number;
+    name: string;
+    zone: string;
+    station: string;
+    etaMinMinutes: number;
+    etaMaxMinutes: number;
+    official: boolean; // false = aproximado (dibujado por el equipo)
+    polygon: [number, number][];
+    updatedAt?: string;
+    updatedBy?: string;
+}
+
+/** PUT /quadrants/{id} */
+export type QuadrantUpdate = Omit<QuadrantDetail, 'id' | 'number' | 'updatedAt' | 'updatedBy'>;
+
+export interface QuadrantUpdateResult {
+    quadrant: QuadrantDetail;
+    warnings: string[]; // solapes con otros cuadrantes (no bloquean)
+}

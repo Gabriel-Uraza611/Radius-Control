@@ -11,6 +11,8 @@
  *   POST  /api/alerts/{id}/notify   { entity }             -> { ok, message }
  *   POST  /api/alerts/{id}/log      { note }               -> { ok, message }
  *   POST  /api/alerts/{id}/unlink                          -> Alert  (separa un reporte mal agrupado)
+ *   GET   /api/quadrants/geometry                          -> QuadrantDetail[]
+ *   PUT   /api/quadrants/{id}       QuadrantUpdate          -> QuadrantUpdateResult
  *   WS    /ws  (STOMP)  topic /topic/alerts                -> AlertEvent
  */
 import { USE_MOCK } from '../config';
@@ -22,7 +24,10 @@ import type {
     DispatchStats,
     NotifyEntity,
     OperationalMapData,
-    Quadrant
+    Quadrant,
+    QuadrantDetail,
+    QuadrantUpdate,
+    QuadrantUpdateResult
 } from '../types';
 import { http, toQuery } from './http';
 
@@ -64,3 +69,11 @@ export const unlinkAlert = (id: string): Promise<Alert> =>
     USE_MOCK
         ? Promise.reject(new Error('En modo de datos estáticos no hay reportes agrupados'))
         : http<Alert>(`/alerts/${encodeURIComponent(id)}/unlink`, { method: 'POST' });
+
+export const getQuadrantGeometry = (): Promise<QuadrantDetail[]> =>
+    USE_MOCK ? mockStore.getQuadrantGeometry() : http<QuadrantDetail[]>('/quadrants/geometry');
+
+export const updateQuadrant = (id: string, body: QuadrantUpdate): Promise<QuadrantUpdateResult> =>
+    USE_MOCK
+        ? mockStore.updateQuadrant(id, body)
+        : http<QuadrantUpdateResult>(`/quadrants/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) });

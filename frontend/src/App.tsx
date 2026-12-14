@@ -10,6 +10,7 @@ import ConfirmationPage from './pages/citizen/ConfirmationPage';
 import HistoryPage from './pages/citizen/HistoryPage';
 import ReportPage from './pages/citizen/ReportPage';
 import DispatchPanelPage from './pages/operator/DispatchPanelPage';
+import QuadrantsPage from './pages/operator/QuadrantsPage';
 
 function Home() {
     const { user, loading } = useAuth();
@@ -41,6 +42,15 @@ export default function App() {
                 element={
                     <RequireRole role="OPERATOR">
                         <DispatchPanelPage />
+                    </RequireRole>
+                }
+            />
+
+            <Route
+                path="/operador/cuadrantes"
+                element={
+                    <RequireRole role="OPERATOR">
+                        <QuadrantsPage />
                     </RequireRole>
                 }
             />

@@ -18,11 +18,17 @@ class QuadrantRepository(private val jdbc: JdbcTemplate) {
     fun findAll(): List<QuadrantDto> =
         jdbc.query("SELECT * FROM quadrants ORDER BY number") { rs, _ -> map(rs).dto }
 
-    /** Cuadrante que contiene el punto; si cae fuera de todos, el más cercano (índice GIST). */
+    /**
+     * Cuadrante que contiene el punto; si cae fuera de todos, el más cercano (índice GIST).
+     * Si cae en varios (solape mientras se cargan los polígonos oficiales), gana el oficial
+     * y, entre iguales, el de menor área (el más específico).
+     */
     fun findForPoint(lat: Double, lng: Double): QuadrantRow =
         jdbc.query(
             """SELECT * FROM quadrants
                ORDER BY ST_Contains(area, ST_SetSRID(ST_MakePoint(?, ?), 4326)) DESC,
+                        official DESC,
+                        ST_Area(area) ASC,
                         area <-> ST_SetSRID(ST_MakePoint(?, ?), 4326)
                LIMIT 1""",
             { rs, _ -> map(rs) }, lng, lat, lng, lat

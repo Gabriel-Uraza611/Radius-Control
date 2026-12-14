@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Container
@@ -150,5 +151,30 @@ class ApiFlowTest {
         val stats = mvc.perform(get("/api/dispatch/stats?window=24H").header("Authorization", "Bearer $operator")).andExpect(status().isOk).body()
         assertThat(stats["totalToday"].asInt()).isGreaterThan(0)
         assertThat(stats["activeAlerts"].asInt()).isGreaterThan(0)
+
+        // Cuadrantes: el operador reemplaza el polígono de C1 por uno que cubre el punto (4.0790, -76.1960),
+        // que hoy cae en C4; las alertas nuevas se asignan con la forma nueva
+        val c1 = mvc.perform(get("/api/quadrants/geometry").header("Authorization", "Bearer $operator"))
+            .andExpect(status().isOk).body().first { it["id"].asText() == "C1" }
+        assertThat(c1["polygon"].size()).isGreaterThanOrEqualTo(4)
+        assertThat(c1["official"].asBoolean()).isFalse()
+        fun putC1(polygon: String, token: String = operator) = mvc.perform(
+            put("/api/quadrants/C1").header("Authorization", "Bearer $token").contentType(MediaType.APPLICATION_JSON)
+                .content("""{"name":"Norte oficial","zone":"Zona Norte","station":"Estación Norte Tuluá",
+                    "etaMinMinutes":9,"etaMaxMinutes":14,"official":true,"polygon":$polygon}""")
+        )
+        val nuevo = "[[4.0770,-76.1990],[4.0770,-76.1930],[4.0810,-76.1930],[4.0810,-76.1990]]"
+        val result = putC1(nuevo).andExpect(status().isOk).body()
+        assertThat(result["quadrant"]["official"].asBoolean()).isTrue()
+        assertThat(result["quadrant"]["updatedBy"].asText()).isNotBlank()
+        assertThat(result["warnings"].size()).isGreaterThan(0) // se solapa con C4: se avisa, no se bloquea
+        val reasignada = createAlert(andres, 4.0790, -76.1961, "OTRO").andExpect(status().isCreated).body()
+        assertThat(reasignada["quadrant"]["id"].asText()).isEqualTo("C1")
+
+        // Polígono inválido (contorno cruzado), muy pocos vértices, fuera de Tuluá y ciudadano sin permiso
+        putC1("[[4.0770,-76.1990],[4.0810,-76.1930],[4.0770,-76.1930],[4.0810,-76.1990]]").andExpect(status().isUnprocessableEntity)
+        putC1("[[4.0770,-76.1990],[4.0810,-76.1930]]").andExpect(status().isBadRequest)
+        putC1("[[-76.1990,4.0770],[-76.1930,4.0770],[-76.1930,4.0810]]").andExpect(status().isUnprocessableEntity)
+        putC1(nuevo, laura).andExpect(status().isForbidden)
     }
 }

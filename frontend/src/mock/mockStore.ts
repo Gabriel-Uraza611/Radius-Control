@@ -15,6 +15,9 @@ import type {
     GeoPoint,
     NotifyEntity,
     OperationalMapData,
+    QuadrantDetail,
+    QuadrantUpdate,
+    QuadrantUpdateResult,
     ReverseGeocodeResult
 } from '../types';
 import { INCIDENT_TYPE_LABEL } from '../constants/catalog';
@@ -57,6 +60,16 @@ function withIncident(a: Omit<Alert, 'incidentId' | 'reportCount' | 'linkedAlert
 }
 
 let alerts: Alert[] = load();
+
+/** Los mismos 5 rectángulos aproximados de la migración V3. */
+const rect = (s: number, w: number, n: number, e: number): [number, number][] => [[s, w], [s, e], [n, e], [n, w]];
+let quadrantGeometry: QuadrantDetail[] = QUADRANTS.map((q) => ({
+    ...q,
+    etaMinMinutes: 10,
+    etaMaxMinutes: 15,
+    official: false,
+    polygon: ({ C1: rect(4.092, -76.225, 4.11, -76.165), C2: rect(4.078, -76.225, 4.092, -76.203), C3: rect(4.078, -76.188, 4.092, -76.165), C4: rect(4.078, -76.203, 4.092, -76.188), C5: rect(4.06, -76.225, 4.078, -76.165) } as Record<string, [number, number][]>)[q.id]
+}));
 const mine = new Set<string>(alerts.slice(0, 2).map((a) => a.id));
 const units = seedUnits();
 
@@ -234,6 +247,18 @@ export const mockStore = {
 
     addLog(id: string, note: string): Promise<{ ok: true; message: string }> {
         return delay({ ok: true as const, message: `Novedad registrada en ${id}: "${note.slice(0, 40)}"` });
+    },
+
+    getQuadrantGeometry(): Promise<QuadrantDetail[]> {
+        return delay(quadrantGeometry);
+    },
+
+    updateQuadrant(id: string, body: QuadrantUpdate): Promise<QuadrantUpdateResult> {
+        const current = quadrantGeometry.find((q) => q.id === id);
+        if (!current) return fail(`No existe el cuadrante ${id}`);
+        const updated: QuadrantDetail = { ...current, ...body, updatedAt: new Date().toISOString(), updatedBy: 'Operador (demo)' };
+        quadrantGeometry = quadrantGeometry.map((q) => (q.id === id ? updated : q));
+        return delay({ quadrant: updated, warnings: [] });
     },
 
     /** Restablece los datos de demostración. */

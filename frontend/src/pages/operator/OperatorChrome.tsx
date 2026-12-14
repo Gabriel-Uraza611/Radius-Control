@@ -1,14 +1,21 @@
 import { Bell, BookOpen, Diamond, LogOut, Phone, Radio, TriangleAlert, User, Waypoints } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import Logo from '../../components/Logo';
 import { pad2 } from '../../utils/format';
 
-const TABS = ['Panel de Despacho', 'Mapa de Cuadrantes', 'Registro de Alertas', 'Reportes Ciudadanos'];
+/** Pestañas con ruta; las que no la tienen todavía se muestran como «Próximamente». */
+const TABS: { label: string; to?: string }[] = [
+    { label: 'Panel de Despacho', to: '/operador' },
+    { label: 'Mapa de Cuadrantes', to: '/operador/cuadrantes' },
+    { label: 'Registro de Alertas' },
+    { label: 'Reportes Ciudadanos' }
+];
 
 export function OperatorHeader({ activeAlerts }: { activeAlerts?: number }) {
     const { user, signOut } = useAuth();
     const navigate = useNavigate();
+    const { pathname } = useLocation();
     return (
         <header className="op-header">
             <div className="op-header__brand">
@@ -28,9 +35,15 @@ export function OperatorHeader({ activeAlerts }: { activeAlerts?: number }) {
             </div>
 
             <nav className="op-tabs">
-                {TABS.map((t, i) => (
-                    <button key={t} className={`op-tabs__item${i === 0 ? ' is-active' : ''}`} title={i === 0 ? undefined : 'Próximamente'}>
-                        {t}
+                {TABS.map((t) => (
+                    <button
+                        key={t.label}
+                        className={`op-tabs__item${t.to === pathname ? ' is-active' : ''}`}
+                        title={t.to ? undefined : 'Próximamente'}
+                        disabled={!t.to}
+                        onClick={() => t.to && navigate(t.to)}
+                    >
+                        {t.label}
                     </button>
                 ))}
             </nav>
@@ -66,14 +79,16 @@ export function OperatorHeader({ activeAlerts }: { activeAlerts?: number }) {
 }
 
 const MENU = [
-    { label: 'Despacho Inmediato', icon: Diamond },
-    { label: 'Mapa de Cuadrantes', icon: Waypoints },
+    { label: 'Despacho Inmediato', icon: Diamond, to: '/operador' },
+    { label: 'Mapa de Cuadrantes', icon: Waypoints, to: '/operador/cuadrantes' },
     { label: 'Registro Crítico', icon: Bell },
     { label: 'Línea 123 / PQRS', icon: Phone },
     { label: 'Protocolos y Rutas', icon: BookOpen }
 ];
 
 export function OperatorSidebar({ activeAlerts }: { activeAlerts?: number }) {
+    const navigate = useNavigate();
+    const { pathname } = useLocation();
     return (
         <aside className="op-side">
             <div className="op-side__head">
@@ -81,8 +96,13 @@ export function OperatorSidebar({ activeAlerts }: { activeAlerts?: number }) {
                 <b>{activeAlerts ?? '--'}</b>
             </div>
             <nav className="op-side__menu">
-                {MENU.map(({ label, icon: Icon }, i) => (
-                    <button key={label} className={`op-side__item${i === 0 ? ' is-active' : ''}`}>
+                {MENU.map(({ label, icon: Icon, to }) => (
+                    <button
+                        key={label}
+                        className={`op-side__item${to === pathname ? ' is-active' : ''}`}
+                        title={to ? undefined : 'Próximamente'}
+                        onClick={() => to && navigate(to)}
+                    >
                         <Icon size={16} /> {label}
                     </button>
                 ))}
