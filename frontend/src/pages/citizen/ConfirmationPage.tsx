@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Asterisk, BellPlus, Check, Clock3, Copy, Eye, Info, MapPin, Shield, ShieldCheck, Timer, TriangleAlert } from 'lucide-react';
+import { Asterisk, BellPlus, Check, Clock3, Copy, Eye, Info, Loader2, MapPin, RotateCw, Shield, ShieldCheck, Timer, TriangleAlert, X } from 'lucide-react';
 import { getAlert } from '../../api/alertsApi';
 import CitizenShell from '../../components/citizen/CitizenShell';
 import MiniMap from '../../components/map/MiniMap';
@@ -9,14 +9,26 @@ import { EMERGENCY_LINE, USE_MOCK } from '../../config';
 import { useAsync } from '../../hooks/useAsync';
 import type { Alert } from '../../types';
 import { formatDateLong } from '../../utils/format';
+import { subscribeAlerts } from '../../realtime/alertsSocket';
+import { uploadStore, useUploads } from '../../uploads/uploadStore';
 
 /** Pantalla "¡Alerta Recibida con Éxito!" con la ficha de despacho del radicado. */
 export default function ConfirmationPage() {
     const { id = '' } = useParams();
     const navigate = useNavigate();
     const passed = (useLocation().state as { alert?: Alert } | null)?.alert;
-    const { data, loading, error } = useAsync(() => (passed && passed.id === id ? Promise.resolve(passed) : getAlert(id)), [id]);
+    const { data, setData, loading, error } = useAsync(() => (passed && passed.id === id ? Promise.resolve(passed) : getAlert(id)), [id]);
     const [copied, setCopied] = useState(false);
+    const uploads = useUploads(id);
+
+    // Estado en vivo: cuando la central cambia el estado del incidente, llega por /user/queue/alerts
+    useEffect(
+        () =>
+            subscribeAlerts((ev) => {
+                if (ev.alert.id === id) setData(ev.alert);
+            }, 'citizen'),
+        [id, setData]
+    );
 
     const copy = async () => {
         try {
@@ -74,6 +86,16 @@ export default function ConfirmationPage() {
                     <Clock3 size={14} /> {formatDateLong(a.createdAt)}
                 </span>
             </section>
+
+            {a.reportCount > 1 && (
+                <div className="notice notice--blue">
+                    <Info size={18} />
+                    <span>
+                        Otros <b>{a.reportCount - 1}</b> ciudadano(s) reportaron este mismo hecho en la cuadra. La central lo atiende como un
+                        solo incidente y verá aquí cada cambio de estado.
+                    </span>
+                </div>
+            )}
 
             <section className="card ficha">
                 <div className="ficha__head">
@@ -134,6 +156,26 @@ export default function ConfirmationPage() {
                 </div>
             </section>
 
+            {uploads.length > 0 && (
+                <section className="card uploads">
+                    <small className="label">EVIDENCIAS</small>
+                    {uploads.map((u) => (
+                        <div key={u.key} className={`upload upload--${u.state}`}>
+                            <span className="upload__icon">
+                                {u.state === 'uploading' ? <Loader2 size={14} className="spin" /> : u.state === 'done' ? <Check size={14} /> : <X size={14} />}
+                            </span>
+                            <span className="upload__name">{u.name}</span>
+                            <small>{u.state === 'uploading' ? 'Subiendo…' : u.state === 'done' ? 'Recibida por la central' : u.error}</small>
+                            {u.state === 'error' && (
+                                <button onClick={() => uploadStore.retry(u.key)} aria-label="Reintentar">
+                                    <RotateCw size={14} />
+                                </button>
+                            )}
+                        </div>
+                    ))}
+                </section>
+            )}
+
             {USE_MOCK && (
                 <div className="notice notice--yellow">
                     <Info size={18} />
@@ -145,7 +187,7 @@ export default function ConfirmationPage() {
                 </div>
             )}
 
-            <button className="btn btn--navy btn--block btn--lg" onClick={() => navigate(`/operador?radicado=${a.id}`)}>
+            <button className="btn btn--navy btn--block btn--lg" onClick={() => navigate('/historial')}>
                 <Eye size={18} /> Ver en el panel de seguimiento
             </button>
             <Link to="/reportar" className="btn btn--soft btn--block btn--lg">

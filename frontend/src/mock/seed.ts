@@ -73,7 +73,7 @@ export const PLACES: (ReverseGeocodeResult & { lat: number; lng: number })[] = [
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60000).toISOString();
 
-export const seedAlerts = (): Alert[] => [
+export const seedAlerts = (): Omit<Alert, 'incidentId' | 'reportCount' | 'linkedAlerts'>[] => [
     {
         id: 'RC-105',
         title: 'Inseguridad / Riesgo vial',
@@ -96,7 +96,7 @@ export const seedAlerts = (): Alert[] => [
             { id: 'att-1', name: 'FOTO-01.JPG', kind: 'IMAGEN', sizeBytes: 1468006 },
             { id: 'att-2', name: 'Audio_01.m4a', kind: 'AUDIO', sizeBytes: 210000, durationSec: 18 }
         ],
-        reporter: { anonymous: true, deviceId: 'MOB-TL-9812', gpsValidated: true, accuracyM: 4 },
+        reporter: { fullName: 'Laura Gómez Ríos', phone: '3001234567', documentMasked: '******4567', gpsValidated: true, accuracyM: 4 },
         etaMinutes: { min: 8, max: 12 },
         assignment: 'GPS Validado'
     },
@@ -117,7 +117,7 @@ export const seedAlerts = (): Alert[] => [
         quadrant: q('C2'),
         description: 'Choque entre dos automóviles y una motocicleta. Un motociclista en el piso, tráfico detenido.',
         attachments: [{ id: 'att-3', name: 'Choque.jpg', kind: 'IMAGEN', sizeBytes: 980000 }],
-        reporter: { anonymous: true, deviceId: 'MOB-TL-7731', gpsValidated: false },
+        reporter: { fullName: 'Carolina Restrepo Díaz', phone: '3023456789', documentMasked: '******6789', gpsValidated: false },
         etaMinutes: { min: 6, max: 10 },
         assignment: 'Unidad Tránsito solicitada'
     },
@@ -139,7 +139,7 @@ export const seedAlerts = (): Alert[] => [
         quadrant: q('C3'),
         description: 'Adulto mayor con desmayo en la vía pública, consciente pero desorientado.',
         attachments: [],
-        reporter: { anonymous: false, deviceId: 'MOB-TL-5520', gpsValidated: true, accuracyM: 6 },
+        reporter: { fullName: 'Julián Andrés Vélez', phone: '3104567890', documentMasked: '****1234', gpsValidated: true, accuracyM: 6 },
         etaMinutes: { min: 5, max: 9 },
         assignment: 'Ambulancia AM-02 asignada'
     },
@@ -160,7 +160,7 @@ export const seedAlerts = (): Alert[] => [
         quadrant: q('C5'),
         description: 'Rama grande caída bloqueando parcialmente el andén. Sin heridos.',
         attachments: [{ id: 'att-4', name: 'Arbol.jpg', kind: 'IMAGEN', sizeBytes: 1210000 }],
-        reporter: { anonymous: true, deviceId: 'MOB-TL-3307', gpsValidated: false },
+        reporter: { fullName: 'María Fernanda Ocampo', phone: '3155678901', documentMasked: '******7890', gpsValidated: false },
         etaMinutes: { min: 20, max: 30 },
         assignment: 'Pendiente cuadrilla'
     },
@@ -182,7 +182,7 @@ export const seedAlerts = (): Alert[] => [
         quadrant: q('C1'),
         description: 'Riña entre varias personas en la entrada de un establecimiento nocturno.',
         attachments: [],
-        reporter: { anonymous: true, deviceId: 'MOB-TL-1189', gpsValidated: true, accuracyM: 10 },
+        reporter: { fullName: 'Andrés Felipe Mejía', phone: '3012345678', documentMasked: '******5678', gpsValidated: true, accuracyM: 10 },
         etaMinutes: { min: 7, max: 12 },
         assignment: 'Patrulla en camino'
     },
@@ -203,7 +203,7 @@ export const seedAlerts = (): Alert[] => [
         quadrant: q('C4'),
         description: 'Semáforo intermitente en el cruce.',
         attachments: [],
-        reporter: { anonymous: true, deviceId: 'MOB-TL-0042', gpsValidated: false },
+        reporter: { fullName: 'Julián Andrés Vélez', phone: '3104567890', documentMasked: '****1234', gpsValidated: false },
         etaMinutes: { min: 15, max: 25 },
         assignment: 'Cerrado por Tránsito'
     }

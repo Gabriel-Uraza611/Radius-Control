@@ -10,6 +10,7 @@
  *   POST  /api/alerts/{id}/dispatch                        -> Alert
  *   POST  /api/alerts/{id}/notify   { entity }             -> { ok, message }
  *   POST  /api/alerts/{id}/log      { note }               -> { ok, message }
+ *   POST  /api/alerts/{id}/unlink                          -> Alert  (separa un reporte mal agrupado)
  *   WS    /ws  (STOMP)  topic /topic/alerts                -> AlertEvent
  */
 import { USE_MOCK } from '../config';
@@ -58,3 +59,8 @@ export const addLogEntry = (id: string, note: string): Promise<Ack> =>
     USE_MOCK
         ? mockStore.addLog(id, note)
         : http<Ack>(`/alerts/${encodeURIComponent(id)}/log`, { method: 'POST', body: JSON.stringify({ note }) });
+
+export const unlinkAlert = (id: string): Promise<Alert> =>
+    USE_MOCK
+        ? Promise.reject(new Error('En modo de datos estáticos no hay reportes agrupados'))
+        : http<Alert>(`/alerts/${encodeURIComponent(id)}/unlink`, { method: 'POST' });

@@ -1,14 +1,11 @@
 /**
  * Configuración global del frontend.
  *
- * USE_MOCK = true  -> todos los servicios de src/api responden con datos estáticos (src/mock).
- * USE_MOCK = false -> los servicios llaman a la API real (API_BASE) y al WebSocket (WS_URL).
- *
- * Para conectar el backend crea un archivo `.env.local` con:
- *   VITE_USE_MOCK=false
- *   VITE_API_URL=/api            (opcional)
+ * Por defecto usa la API real (backend Spring Boot vía el proxy de Vite → localhost:8080).
+ * Para trabajar sin backend, con datos estáticos (src/mock), crea `.env.local` con:
+ *   VITE_USE_MOCK=true
  */
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 export const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
 export const WS_URL =
     import.meta.env.VITE_WS_URL ??
@@ -21,6 +18,10 @@ export const TILE_ATTRIBUTION = '&copy; OpenStreetMap';
 
 export const EMERGENCY_LINE = '123';
 export const DESCRIPTION_MAX = 200;
+
+/** Límites de evidencias por reporte (deben coincidir con el backend). */
+export const ATTACHMENT_LIMITS = { IMAGEN: 2, VIDEO: 1, AUDIO: 1 } as const;
+export const MAX_MEDIA_SECONDS = 60;
 
 export const TOKEN_KEY = 'rc_token';
 export const DRAFT_KEY = 'rc_report_draft';

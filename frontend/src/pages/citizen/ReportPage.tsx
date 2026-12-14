@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createAlert } from '../../api/alertsApi';
+import { uploadStore } from '../../uploads/uploadStore';
 import CitizenShell from '../../components/citizen/CitizenShell';
 import ReportHero from '../../components/citizen/ReportHero';
 import { clearDraft, emptyDraft, loadDraft, saveDraft, type ReportDraft } from './reportDraft';
@@ -42,22 +43,21 @@ export default function ReportPage() {
         setSending(true);
         setError(null);
         try {
-            const alert = await createAlert(
-                {
-                    type: draft.type,
-                    urgency: draft.urgency,
-                    location: { ...draft.location, reference: draft.reference || undefined },
-                    description: draft.description.trim(),
-                    attachments: draft.attachments.map(({ id, name, kind, sizeBytes, durationSec }) => ({
-                        id,
-                        name,
-                        kind,
-                        sizeBytes,
-                        durationSec
-                    }))
+            // Fase 1 (crítica, < 3 s): solo JSON. La central recibe la alerta en este momento.
+            const alert = await createAlert({
+                type: draft.type,
+                urgency: draft.urgency,
+                location: {
+                    ...draft.location,
+                    address: draft.location.address || draft.geo?.address || '',
+                    reference: draft.reference.trim() || undefined
                 },
-                draft.attachments.flatMap((a) => (a.file ? [a.file] : []))
-            );
+                description: draft.description.trim(),
+                clientSentAt: new Date().toISOString()
+            });
+            // Fase 2: las evidencias suben en paralelo mientras el ciudadano ve la confirmación.
+            const files = draft.attachments.flatMap((a) => (a.file ? [{ file: a.file, kind: a.kind, durationSec: a.durationSec }] : []));
+            if (files.length) uploadStore.start(alert.id, files);
             clearDraft();
             navigate(`/alerta/${alert.id}`, { state: { alert } });
         } catch (e) {

@@ -16,12 +16,12 @@ import StatCards from './StatCards';
 /** Panel de Despacho de Operadores (policía / entes de emergencia). */
 export default function DispatchPanelPage() {
     const [params, setParams] = useSearchParams();
-    const [filters, setFilters] = useState<DispatchFilters>({ quadrantId: 'ALL', window: 'T1' });
+    const [filters, setFilters] = useState<DispatchFilters>({ quadrantId: 'ALL', window: 'ACTUAL' });
     const [showHeat, setShowHeat] = useState(true);
     const [search, setSearch] = useState('');
     const [searchOpen, setSearchOpen] = useState(false);
     const [toast, setToast] = useState<string | null>(null);
-    const [highlightId, setHighlightId] = useState<string | null>(null);
+    const [highlightId, setHighlightId] = useState<number | null>(null);
     const [extra, setExtra] = useState<Alert | null>(null);
 
     const selectedId = params.get('radicado') ?? undefined;
@@ -64,8 +64,12 @@ export default function DispatchPanelPage() {
             clearTimeout(t);
             t = setTimeout(() => reloadRef.current(), 250);
             if (ev.type === 'ALERT_CREATED') {
-                setToast(`Nueva alerta ${ev.alert.id}: ${ev.alert.title}`);
-                setHighlightId(ev.alert.id);
+                setToast(
+                    ev.alert.reportCount > 1
+                        ? `Nuevo reporte ${ev.alert.id} agrupado (${ev.alert.reportCount} reportes): ${ev.alert.title}`
+                        : `Nueva alerta ${ev.alert.id}: ${ev.alert.title}`
+                );
+                setHighlightId(ev.alert.incidentId);
             }
         });
     }, []);
@@ -96,7 +100,7 @@ export default function DispatchPanelPage() {
         <div className="op">
             <OperatorHeader activeAlerts={stats.data?.activeAlerts} />
             <div className="op__body">
-                <OperatorSidebar unitsAvailable={stats.data?.unitsAvailable} />
+                <OperatorSidebar activeAlerts={stats.data?.activeAlerts} />
                 <main className="op__main">
                     <div className="op-filters">
                         <div className="op-filters__group">
@@ -180,7 +184,7 @@ export default function DispatchPanelPage() {
                                     <i className="dash" /> Eje Río Tuluá
                                 </span>
                                 <span>
-                                    <i className="dot dot--red" /> {mapData.data?.patrolsActive ?? '--'} Patrullas Activas
+                                    <i className="dot dot--red" /> {stats.data?.activeAlerts ?? '--'} incidentes activos
                                 </span>
                                 <b>EPSG: 4326 WGS84</b>
                             </div>
@@ -194,7 +198,7 @@ export default function DispatchPanelPage() {
                             />
                         </section>
 
-                        <AlertDossier alert={selected} loading={queue.loading} onUpdated={onUpdated} onToast={setToast} />
+                        <AlertDossier alert={selected} loading={queue.loading} onUpdated={onUpdated} onToast={setToast} onChanged={() => reloadRef.current()} />
                     </div>
                 </main>
             </div>

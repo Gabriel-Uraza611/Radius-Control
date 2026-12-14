@@ -6,6 +6,7 @@
  */
 import type {
     Alert,
+    AttachmentMeta,
     AlertEvent,
     AlertStatus,
     CreateAlertRequest,
@@ -19,7 +20,7 @@ import type {
 import { INCIDENT_TYPE_LABEL } from '../constants/catalog';
 import { BASE_HEAT, BASE_STATS, PLACES, QUADRANTS, seedAlerts, seedUnits } from './seed';
 
-const STORE_KEY = 'rc_mock_alerts_v2';
+const STORE_KEY = 'rc_mock_alerts_v3';
 const LATENCY_MS = 350;
 
 type Listener = (e: AlertEvent) => void;
@@ -40,10 +41,23 @@ const load = (): Alert[] => {
     } catch {
         /* noop */
     }
-    return seedAlerts();
+    return seedAlerts().map(withIncident);
 };
 
+/** En modo estático cada radicado es su propio incidente. */
+function withIncident(a: Omit<Alert, 'incidentId' | 'reportCount' | 'linkedAlerts'>): Alert {
+    return {
+        ...a,
+        incidentId: Number(a.id.replace(/\D/g, '')) || 0,
+        reportCount: 1,
+        linkedAlerts: [
+            { id: a.id, fullName: a.reporter.fullName, phone: a.reporter.phone, createdAt: a.createdAt, urgency: a.urgency }
+        ]
+    };
+}
+
 let alerts: Alert[] = load();
+const mine = new Set<string>(alerts.slice(0, 2).map((a) => a.id));
 const units = seedUnits();
 
 const persist = () => {
@@ -107,7 +121,7 @@ export const mockStore = {
 
     createAlert(req: CreateAlertRequest): Promise<Alert> {
         const place = [...PLACES].sort((a, b) => distance(a, req.location) - distance(b, req.location))[0];
-        const alert: Alert = {
+        const alert: Alert = withIncident({
             id: nextId(),
             title: INCIDENT_TYPE_LABEL[req.type],
             type: req.type,
@@ -117,26 +131,34 @@ export const mockStore = {
             location: { ...req.location, neighborhood: req.location.reference || place.neighborhood },
             quadrant: place.quadrant,
             description: req.description,
-            attachments: req.attachments.map(({ id, name, kind, sizeBytes, durationSec }) => ({
-                id,
-                name,
-                kind,
-                sizeBytes,
-                durationSec
-            })),
+            attachments: [],
             reporter: {
-                anonymous: true,
-                deviceId: `MOB-TL-${Math.floor(1000 + Math.random() * 9000)}`,
+                fullName: 'Ciudadano de prueba',
+                phone: '3001234567',
+                documentMasked: '******4567',
                 gpsValidated: req.location.source === 'GPS',
                 accuracyM: req.location.accuracyM
             },
             etaMinutes: req.urgency === 'ALTA' ? { min: 8, max: 12 } : req.urgency === 'MEDIA' ? { min: 12, max: 20 } : { min: 20, max: 35 },
             assignment: req.location.source === 'GPS' ? 'GPS Validado' : 'Ubicación manual'
-        };
+        });
         alerts = [alert, ...alerts];
+        mine.add(alert.id);
         persist();
         emit({ type: 'ALERT_CREATED', alert });
-        return delay(alert, 900);
+        return delay(alert, 600);
+    },
+
+    uploadAttachment(alertId: string, file: File, durationSec?: number): Promise<AttachmentMeta> {
+        const kind = file.type.startsWith('audio') ? 'AUDIO' : file.type.startsWith('video') ? 'VIDEO' : 'IMAGEN';
+        const meta: AttachmentMeta = { id: `att-${Date.now()}`, name: file.name, kind, sizeBytes: file.size, durationSec };
+        const a = alerts.find((x) => x.id === alertId);
+        if (a) updateAlert(alertId, { attachments: [...a.attachments, meta] });
+        return delay(meta, 500);
+    },
+
+    getMine(): Promise<Alert[]> {
+        return delay(alerts.filter((a) => mine.has(a.id)));
     },
 
     getAlert(id: string): Promise<Alert> {
@@ -216,7 +238,7 @@ export const mockStore = {
 
     /** Restablece los datos de demostración. */
     reset() {
-        alerts = seedAlerts();
+        alerts = seedAlerts().map(withIncident);
         persist();
     }
 };

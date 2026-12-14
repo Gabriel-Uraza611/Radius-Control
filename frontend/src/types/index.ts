@@ -54,20 +54,34 @@ export interface DraftAttachment extends AttachmentMeta {
     previewUrl?: string;
 }
 
-/** POST /alerts  (multipart: parte "data" = este JSON, partes "files" = archivos) */
+/**
+ * POST /alerts  (solo JSON, para cumplir los < 3 s).
+ * Los archivos se suben después, uno por uno: POST /alerts/{id}/attachments (multipart).
+ */
 export interface CreateAlertRequest {
     type: IncidentType;
     urgency: Urgency;
     location: AlertLocation;
     description: string;
-    attachments: AttachmentMeta[];
+    clientSentAt?: string; // ISO: permite medir el tiempo de notificación
 }
 
+/** Ciudadano que reportó (visible para el operador). */
 export interface Reporter {
-    anonymous: boolean;
-    deviceId: string;
+    fullName: string;
+    phone?: string;
+    documentMasked?: string; // "******4567"
     gpsValidated: boolean;
     accuracyM?: number;
+}
+
+/** Otros radicados agrupados en el mismo incidente (misma cuadra, mismo tipo). */
+export interface LinkedAlert {
+    id: string;
+    fullName: string;
+    phone?: string;
+    createdAt: string;
+    urgency: Urgency;
 }
 
 export interface Alert {
@@ -83,7 +97,10 @@ export interface Alert {
     attachments: AttachmentMeta[];
     reporter: Reporter;
     etaMinutes: { min: number; max: number };
-    assignment?: string; // "GPS Validado", "Ambulancia AM-02 asignada"
+    assignment?: string; // "GPS Validado", "Unidad Cuadrante 4 despachada"
+    incidentId: number; // incidente que agrupa los reportes del mismo hecho
+    reportCount: number; // cuántos radicados tiene el incidente
+    linkedAlerts: LinkedAlert[]; // radicados del incidente (incluye este)
 }
 
 export interface DispatchFilters {
@@ -133,4 +150,34 @@ export type NotifyEntity = 'CELSIA' | 'BOMBEROS';
 export interface AlertEvent {
     type: 'ALERT_CREATED' | 'ALERT_UPDATED';
     alert: Alert;
+}
+
+// ---------------------------------------------------------------------------
+// Autenticación
+// ---------------------------------------------------------------------------
+export type Role = 'CITIZEN' | 'OPERATOR';
+
+export interface User {
+    id: string;
+    role: Role;
+    fullName: string;
+    email: string;
+    phone?: string;
+    documentNumber?: string;
+    emailVerified: boolean;
+}
+
+/** POST /auth/login, /auth/register, /auth/verify-email */
+export interface AuthResponse {
+    token: string;
+    user: User;
+}
+
+export interface RegisterRequest {
+    fullName: string;
+    documentNumber: string;
+    email: string;
+    phone: string;
+    password: string;
+    acceptsDataPolicy: boolean;
 }

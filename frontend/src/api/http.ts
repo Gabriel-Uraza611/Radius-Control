@@ -19,9 +19,13 @@ export const setToken = (token: string | null) => {
 
 export class ApiException extends Error {
     status: number;
-    constructor(status: number, message: string) {
+    code: string;
+    fieldErrors?: Record<string, string>;
+    constructor(status: number, message: string, code = 'ERROR', fieldErrors?: Record<string, string>) {
         super(message);
         this.status = status;
+        this.code = code;
+        this.fieldErrors = fieldErrors;
     }
 }
 
@@ -35,21 +39,31 @@ export async function http<T>(path: string, options: RequestInit = {}): Promise<
     };
     if (token) headers.Authorization = `Bearer ${token}`;
 
-    const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+    let res: Response;
+    try {
+        res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+    } catch {
+        throw new ApiException(0, 'No hay conexión con el servidor. Verifique su internet o llame al 123.', 'NETWORK');
+    }
 
-    if (res.status === 401) {
+    // Token vencido o inválido en una ruta protegida → cerrar sesión
+    if (res.status === 401 && token && !path.startsWith('/auth/login')) {
         window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
     }
 
     if (!res.ok) {
-        let message = 'Error de servidor';
+        let message = res.status >= 500 ? 'Error interno del servidor' : 'No se pudo completar la solicitud';
+        let code = 'ERROR';
+        let fields: Record<string, string> | undefined;
         try {
             const body = await res.json();
             message = body.message ?? message;
+            code = body.code ?? code;
+            fields = body.fieldErrors;
         } catch {
             /* noop */
         }
-        throw new ApiException(res.status, message);
+        throw new ApiException(res.status, message, code, fields);
     }
 
     if (res.status === 204) return undefined as T;

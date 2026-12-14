@@ -1,10 +1,14 @@
-import { Bell, BookOpen, Diamond, Phone, Radio, TriangleAlert, User, Waypoints } from 'lucide-react';
+import { Bell, BookOpen, Diamond, LogOut, Phone, Radio, TriangleAlert, User, Waypoints } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../auth/AuthContext';
 import Logo from '../../components/Logo';
 import { pad2 } from '../../utils/format';
 
 const TABS = ['Panel de Despacho', 'Mapa de Cuadrantes', 'Registro de Alertas', 'Reportes Ciudadanos'];
 
 export function OperatorHeader({ activeAlerts }: { activeAlerts?: number }) {
+    const { user, signOut } = useAuth();
+    const navigate = useNavigate();
     return (
         <header className="op-header">
             <div className="op-header__brand">
@@ -41,10 +45,21 @@ export function OperatorHeader({ activeAlerts }: { activeAlerts?: number }) {
 
             <div className="op-header__user">
                 <div>
-                    <b>Operador Central #04</b>
+                    <b>{user?.fullName ?? 'Operador'}</b>
                     <span>Guardia Activa - C4 Tuluá</span>
                 </div>
                 <User size={18} fill="currentColor" />
+                <button
+                    className="op-header__logout"
+                    title="Cerrar sesión"
+                    aria-label="Cerrar sesión"
+                    onClick={() => {
+                        signOut();
+                        navigate('/login', { replace: true });
+                    }}
+                >
+                    <LogOut size={16} />
+                </button>
             </div>
         </header>
     );
@@ -58,12 +73,12 @@ const MENU = [
     { label: 'Protocolos y Rutas', icon: BookOpen }
 ];
 
-export function OperatorSidebar({ unitsAvailable }: { unitsAvailable?: number }) {
+export function OperatorSidebar({ activeAlerts }: { activeAlerts?: number }) {
     return (
         <aside className="op-side">
             <div className="op-side__head">
-                <span>UNIDADES EN SERVICIO</span>
-                <b>{unitsAvailable ?? '--'} DISP</b>
+                <span>INCIDENTES ACTIVOS</span>
+                <b>{activeAlerts ?? '--'}</b>
             </div>
             <nav className="op-side__menu">
                 {MENU.map(({ label, icon: Icon }, i) => (

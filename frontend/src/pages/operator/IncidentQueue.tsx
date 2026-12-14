@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock3, History, ListFilter, MapPin } from 'lucide-react';
+import { Clock3, History, Layers, ListFilter, MapPin } from 'lucide-react';
 import { STATUS_LABEL, URGENCY_CODE } from '../../constants/catalog';
 import type { Alert, Urgency } from '../../types';
 import { timeAgoShort } from '../../utils/format';
@@ -9,7 +9,7 @@ interface Props {
     loading: boolean;
     error: string | null;
     selectedId?: string;
-    highlightId?: string | null;
+    highlightId?: number | null;
     onSelect: (id: string) => void;
     onReload: () => void;
 }
@@ -42,7 +42,7 @@ export default function IncidentQueue({ alerts, loading, error, selectedId, high
                 {shown.map((a) => (
                     <button
                         key={a.id}
-                        className={`q-item q-item--${a.urgency.toLowerCase()}${a.id === selectedId ? ' is-selected' : ''}${a.id === highlightId ? ' is-new' : ''}`}
+                        className={`q-item q-item--${a.urgency.toLowerCase()}${a.id === selectedId ? ' is-selected' : ''}${a.incidentId === highlightId ? ' is-new' : ''}`}
                         onClick={() => onSelect(a.id)}
                     >
                         <div className="q-item__top">
@@ -55,6 +55,11 @@ export default function IncidentQueue({ alerts, loading, error, selectedId, high
                             </span>
                         </div>
                         <b className="q-item__title">{a.title}</b>
+                        {a.reportCount > 1 && (
+                            <span className="q-item__group">
+                                <Layers size={12} /> {a.reportCount} reportes del mismo hecho
+                            </span>
+                        )}
                         <span className="q-item__loc">
                             <MapPin size={12} /> {a.location.address} {a.location.neighborhood}
                         </span>

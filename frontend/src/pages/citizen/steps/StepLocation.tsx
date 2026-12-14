@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, AudioLines, Camera, ClipboardList, Film, LocateFixed, MapPin, Mic, X } from 'lucide-react';
 import { reverseGeocode } from '../../../api/alertsApi';
 import LocationPickerMap from '../../../components/map/LocationPickerMap';
-import { DESCRIPTION_MAX, MAP_CENTER } from '../../../config';
+import { ATTACHMENT_LIMITS, DESCRIPTION_MAX, MAP_CENTER, MAX_MEDIA_SECONDS } from '../../../config';
+import { compressImage } from '../../../utils/image';
 import type { AttachmentKind, DraftAttachment, GeoPoint } from '../../../types';
 import { formatBytes, formatDuration } from '../../../utils/format';
 import type { ReportDraft } from '../reportDraft';
@@ -14,8 +15,13 @@ interface Props {
     onNext: () => void;
 }
 
-const MAX_FILES = 5;
-const MAX_FILE_MB = 25;
+/** Límites por tipo (deben coincidir con el backend): 2 fotos, 1 video ≤ 60 s, 1 audio ≤ 60 s. */
+const MAX_BYTES: Record<AttachmentKind, number> = { IMAGEN: 5 * 1024 * 1024, VIDEO: 30 * 1024 * 1024, AUDIO: 5 * 1024 * 1024 };
+const LIMIT_MSG: Record<AttachmentKind, string> = {
+    IMAGEN: 'Máximo 2 fotos por reporte.',
+    VIDEO: 'Máximo 1 video por reporte.',
+    AUDIO: 'Máximo 1 audio por reporte.'
+};
 /** Radio aproximado (en grados) del área de cobertura de Tuluá. */
 const COVERAGE_DEG = 0.25;
 
@@ -100,19 +106,31 @@ export default function StepLocation({ draft, onChange, onBack, onNext }: Props)
     const addFiles = async (list: FileList | null) => {
         if (!list) return;
         setFileMsg(null);
-        const room = MAX_FILES - attachments.length;
-        const files = Array.from(list).slice(0, Math.max(0, room));
-        if (list.length > room) setFileMsg(`Máximo ${MAX_FILES} archivos por reporte.`);
+        const counts = { IMAGEN: 0, VIDEO: 0, AUDIO: 0 };
+        attachments.forEach((a) => counts[a.kind]++);
+        const messages: string[] = [];
 
         const added: DraftAttachment[] = [];
-        for (const file of files) {
-            if (file.size > MAX_FILE_MB * 1024 * 1024) {
-                setFileMsg(`"${file.name}" supera ${MAX_FILE_MB} MB.`);
+        for (const original of Array.from(list)) {
+            const kind = kindOf(original);
+            if (counts[kind] >= ATTACHMENT_LIMITS[kind]) {
+                messages.push(LIMIT_MSG[kind]);
                 continue;
             }
-            const kind = kindOf(file);
+            // Las fotos se reducen en el dispositivo para que suban rápido
+            const file = kind === 'IMAGEN' ? await compressImage(original) : original;
+            if (file.size > MAX_BYTES[kind]) {
+                messages.push(`"${file.name}" supera ${MAX_BYTES[kind] / 1024 / 1024} MB.`);
+                continue;
+            }
             const previewUrl = URL.createObjectURL(file);
             const durationSec = kind === 'IMAGEN' ? undefined : await readDuration(previewUrl, kind);
+            if (durationSec != null && durationSec > MAX_MEDIA_SECONDS + 0.5) {
+                URL.revokeObjectURL(previewUrl);
+                messages.push(`El ${kind === 'VIDEO' ? 'video' : 'audio'} debe durar máximo ${MAX_MEDIA_SECONDS} segundos.`);
+                continue;
+            }
+            counts[kind]++;
             added.push({
                 id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
                 name: file.name,
@@ -123,6 +141,7 @@ export default function StepLocation({ draft, onChange, onBack, onNext }: Props)
                 previewUrl
             });
         }
+        if (messages.length) setFileMsg([...new Set(messages)].join(' '));
         onChange({ attachments: [...attachments, ...added] });
     };
 
@@ -201,6 +220,7 @@ export default function StepLocation({ draft, onChange, onBack, onNext }: Props)
                     <span className="field__label">
                         Adjuntar evidencia <i>(recomendado)</i>
                     </span>
+                    <span className="hint">Máximo 2 fotos, 1 video y 1 audio de hasta 60 segundos.</span>
                     <div className="attach-btns">
                         <button type="button" className="btn btn--soft" onClick={() => mediaInput.current?.click()}>
                             <Camera size={18} /> {hasMedia ? 'Foto lista' : 'Foto / Video'}

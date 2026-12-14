@@ -78,7 +78,8 @@ export const STATUS_LABEL: Record<AlertStatus, string> = {
 export const STATUS_ORDER: AlertStatus[] = ['RECIBIDA', 'EN_REVISION', 'ATENDIDA'];
 
 export const SHIFT_WINDOWS = [
-    { id: 'T1', label: 'Turno actual (06:00 - 14:00)' },
+    { id: 'ACTUAL', label: 'Turno actual' },
+    { id: 'T1', label: 'Turno 1 (06:00 - 14:00)' },
     { id: 'T2', label: 'Turno 2 (14:00 - 22:00)' },
     { id: 'T3', label: 'Turno 3 (22:00 - 06:00)' },
     { id: '24H', label: 'Últimas 24 horas' }
