@@ -1,0 +1,28 @@
+#!/bin/sh
+# Sourced by the nginx image's entrypoint before the config template is rendered.
+# BACKEND_URL must be scheme://host[:port] with no path: with a path, proxy_pass
+# would rewrite every /api and /ws request. A trailing slash is removed here.
+
+# Explicit characters: busybox tr may be built without [:space:] support
+BACKEND_URL=$(printf '%s' "${BACKEND_URL:-}" | tr -d ' \t\r\n')
+while [ "${BACKEND_URL%/}" != "${BACKEND_URL}" ]; do
+  BACKEND_URL="${BACKEND_URL%/}"
+done
+
+case "${BACKEND_URL}" in
+  http://?*|https://?*) ;;
+  *)
+    echo "10-backend-url.envsh: ERROR: BACKEND_URL must start with http:// or https:// (got '${BACKEND_URL}')" >&2
+    exit 1
+    ;;
+esac
+
+case "${BACKEND_URL#*://}" in
+  */*)
+    echo "10-backend-url.envsh: ERROR: BACKEND_URL must not include a path (got '${BACKEND_URL}')" >&2
+    exit 1
+    ;;
+esac
+
+export BACKEND_URL
+echo "10-backend-url.envsh: proxying /api and /ws to ${BACKEND_URL}"

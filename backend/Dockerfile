@@ -20,4 +20,6 @@ RUN useradd --system --uid 1001 app
 COPY --from=build /app/target/radius-control-0.0.1-SNAPSHOT.jar app.jar
 USER app
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# Heap up to 60% of the container's memory, so the JVM fits 512 MB plans
+# (Render free); restart on OutOfMemoryError instead of running degraded
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-XX:+ExitOnOutOfMemoryError", "-jar", "app.jar"]
