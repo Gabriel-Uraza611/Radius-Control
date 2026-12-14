@@ -43,5 +43,5 @@ node_modules/
 *.local
 HELP.md
 # Archivos adjuntos subidos en ejecución local
-backend/uploads/
-uploads/
+/backend/uploads/
+/uploads/
