@@ -2,7 +2,7 @@
 
 **Tiempo:** 20 minutos más preguntas. Los minutos siguen el peso de cada criterio de la rúbrica. La presentación está en `docs/Presentacion_Sprint3.pptx` (23 diapositivas, visual: pantallazos de la aplicación funcionando y gráficas nativas editables; cada diapositiva lleva arriba a la derecha el criterio de la rúbrica que cubre y en las notas dice quién la presenta y qué decir).
 
-**Reparto:** Juan Manuel Pérez presenta producto, demo, métricas y cierre; Kevin Castillo Pérez presenta arquitectura, calidad y gestión.
+**Reparto:** presentan los dos integrantes del Sprint 3 (Gabriel Uraza salió del equipo al terminar el Sprint 2). Juan Manuel Pérez presenta producto, demo, métricas y cierre; Kevin Castillo Pérez presenta arquitectura, calidad y gestión. Qué decir en cada diapositiva y los cambios de turno: `docs/GUION_SUSTENTACION.md`.
 
 | # | Diapositiva | Qué muestra | Fuente | Criterio | Min | Presenta |
 |---|---|---|---|---|---|---|
