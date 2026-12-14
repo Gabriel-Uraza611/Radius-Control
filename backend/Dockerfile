@@ -16,7 +16,8 @@ RUN mvn -B -q package -DskipTests
 # --- Runtime stage ---
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd --system --uid 1001 app
+# /data/uploads holds the alert attachments (docker compose mounts a volume there)
+RUN useradd --system --uid 1001 app && mkdir -p /data/uploads && chown app /data/uploads
 COPY --from=build /app/target/radius-control-0.0.1-SNAPSHOT.jar app.jar
 USER app
 EXPOSE 8080

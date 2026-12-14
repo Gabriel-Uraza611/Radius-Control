@@ -8,15 +8,20 @@ import java.util.UUID
 @Transactional(readOnly = true)
 class UserService(private val userRepository: UserRepository) {
 
-    @Transactional
-    fun createUser(name: String, email: String, passwordHash: String): User {
-        val user = User(name = name, email = email, passwordHash = passwordHash)
-        return userRepository.save(user)
-    }
-
-    fun findByEmail(email: String): User? = userRepository.findByEmail(email)
-
     fun findById(id: UUID): User? = userRepository.findById(id).orElse(null)
 
-    fun existsByEmail(email: String): Boolean = userRepository.existsByEmail(email)
+    /** Busca por correo (sin importar mayúsculas) o por cédula. */
+    fun findByIdentifier(identifier: String): User? {
+        val value = identifier.trim()
+        return if (value.contains('@')) userRepository.findByEmail(value.lowercase())
+        else userRepository.findByDocumentNumber(value)
+    }
+
+    fun existsByEmail(email: String): Boolean = userRepository.existsByEmail(email.trim().lowercase())
+
+    fun existsByDocumentNumber(documentNumber: String): Boolean =
+        userRepository.existsByDocumentNumber(documentNumber.trim())
+
+    @Transactional
+    fun save(user: User): User = userRepository.save(user)
 }

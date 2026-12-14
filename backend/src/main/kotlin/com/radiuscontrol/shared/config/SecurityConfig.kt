@@ -3,9 +3,8 @@ package com.radiuscontrol.shared.config
 import com.radiuscontrol.auth.JwtAuthFilter
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
-import org.springframework.security.authentication.AuthenticationManager
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
@@ -17,14 +16,13 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
 
 /**
- * HTTP security. WebSocket/STOMP configuration lives in [WebSocketConfig].
+ * Autorización por ruta (ver docs/PLAN_BACKEND_Y_BD.md §3.4).
+ * Las rutas de cada módulo se irán agregando en sus fases; lo no listado exige estar autenticado.
  */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
-class SecurityConfig(
-    private val jwtAuthFilter: JwtAuthFilter
-) {
+class SecurityConfig(private val jwtAuthFilter: JwtAuthFilter) {
 
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
@@ -32,25 +30,30 @@ class SecurityConfig(
             .csrf { it.disable() }
             .cors { }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
             .authorizeHttpRequests { auth ->
                 auth
-                    .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
-                    .requestMatchers("/ws", "/ws/**").permitAll() // STOMP auth handled by StompAuthInterceptor
-                    .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                    .requestMatchers("/actuator/health/**", "/actuator/health").permitAll()
+                    .requestMatchers("/api/auth/me").authenticated()
+                    .requestMatchers("/api/auth/**").permitAll()
+                    .requestMatchers("/ws", "/ws/**").permitAll() // la autenticación STOMP la hace StompAuthInterceptor
                     .requestMatchers("/error").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/files/**").permitAll() // protegido con URL firmada
+                    // Ciudadano
+                    .requestMatchers(HttpMethod.POST, "/api/alerts").hasRole("CITIZEN")
+                    .requestMatchers(HttpMethod.GET, "/api/alerts/mine").hasRole("CITIZEN")
+                    .requestMatchers(HttpMethod.POST, "/api/alerts/*/attachments").hasRole("CITIZEN")
+                    // Operador
+                    .requestMatchers("/api/dispatch/**", "/api/quadrants/**").hasRole("OPERATOR")
+                    .requestMatchers("/api/alerts/*/status", "/api/alerts/*/dispatch", "/api/alerts/*/notify",
+                        "/api/alerts/*/log", "/api/alerts/*/unlink").hasRole("OPERATOR")
+                    // GET /api/alerts/{id} y /api/geo/**: cualquier usuario autenticado (el servicio valida el dueño)
                     .anyRequest().authenticated()
             }
-            // Without this, Spring answers 403 to anonymous requests; the frontend expects 401 to log out
-            .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter::class.java)
-
         return http.build()
     }
 
     @Bean
     fun passwordEncoder(): PasswordEncoder = BCryptPasswordEncoder()
-
-    @Bean
-    fun authenticationManager(config: AuthenticationConfiguration): AuthenticationManager =
-        config.authenticationManager
 }

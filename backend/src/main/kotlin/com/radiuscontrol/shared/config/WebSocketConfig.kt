@@ -10,8 +10,9 @@ import org.springframework.web.socket.config.annotation.StompEndpointRegistry
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer
 
 /**
- * Single STOMP configuration: native WebSocket endpoint at /ws (the frontend uses
- * @stomp/stompjs with brokerURL, not SockJS) and JWT check on CONNECT.
+ * STOMP sobre WebSocket nativo en /ws.
+ *  - /topic/alerts       → operadores (todas las alertas)
+ *  - /user/queue/alerts  → cada ciudadano (cambios de sus propias alertas)
  */
 @Configuration
 @EnableWebSocketMessageBroker
@@ -21,13 +22,13 @@ class WebSocketConfig(
 ) : WebSocketMessageBrokerConfigurer {
 
     override fun configureMessageBroker(registry: MessageBrokerRegistry) {
-        registry.enableSimpleBroker("/topic")
+        registry.enableSimpleBroker("/topic", "/queue")
         registry.setApplicationDestinationPrefixes("/app")
+        registry.setUserDestinationPrefix("/user")
     }
 
     override fun registerStompEndpoints(registry: StompEndpointRegistry) {
-        registry.addEndpoint("/ws")
-            .setAllowedOriginPatterns(*allowedOrigins.toTypedArray())
+        registry.addEndpoint("/ws").setAllowedOriginPatterns(*allowedOrigins.map { it.trim() }.toTypedArray())
     }
 
     override fun configureClientInboundChannel(registration: ChannelRegistration) {

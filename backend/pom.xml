@@ -8,7 +8,7 @@
     <artifactId>radius-control</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>Radius Control</name>
-    <description>Radius Control MVP Backend</description>
+    <description>Radius Control Tuluá - backend de reporte y despacho de emergencias</description>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
@@ -20,6 +20,7 @@
     <properties>
         <java.version>21</java.version>
         <kotlin.version>2.0.0</kotlin.version>
+        <testcontainers.version>1.21.4</testcontainers.version>
         <kotlin.compiler.jvmTarget>21</kotlin.compiler.jvmTarget>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
@@ -54,6 +55,16 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+        <!-- Detección del tipo real de archivo (magic bytes) para los adjuntos -->
+        <dependency>
+            <groupId>org.apache.tika</groupId>
+            <artifactId>tika-core</artifactId>
+            <version>2.9.2</version>
         </dependency>
 
         <!-- Database -->
@@ -113,6 +124,11 @@
         <dependency>
             <groupId>org.springframework.security</groupId>
             <artifactId>spring-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

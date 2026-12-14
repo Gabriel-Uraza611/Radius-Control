@@ -79,7 +79,7 @@ jobs:
           # Register through nginx -> backend -> Postgres
           curl -fsS -X POST http://localhost/api/auth/register \
             -H 'Content-Type: application/json' \
-            -d '{"name":"CI","email":"ci@radius.test","password":"password123"}' | grep -q token
+            -d '{"fullName":"Usuario CI","documentNumber":"1234567890","email":"ci@radius.test","phone":"3001234567","password":"password123","acceptsDataPolicy":true}' | grep -q token
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color

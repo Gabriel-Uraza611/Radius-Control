@@ -78,3 +78,33 @@ El backend acepta cualquier PostgreSQL con PostGIS en la variable `DATABASE_URL`
 ## 8. Ejecución local
 
 No cambia: `docker compose up --build` con el `.env` basado en `.env.example`. El frontend recibe `BACKEND_URL=http://backend:8080` desde `docker-compose.yml`.
+
+## 9. Pasar el despliegue a la versión mejorada
+
+La versión mejorada (ciudadano con verificación de correo, panel del operador, agrupación por cuadra y evidencias) cambia el esquema de la base de datos. Se despliega con el mismo Blueprint, en este orden:
+
+1. **Vaciar la base de datos vieja (una sola vez).** La base de Render tiene las tablas de la versión anterior y Flyway no acepta las migraciones nuevas sobre ellas. Solo contiene datos de prueba. En la página de `radius-control-db`, agrega tu IP en **Access Control**, conéctate con el comando **PSQL** y ejecuta:
+
+   ```sql
+   DROP SCHEMA public CASCADE;
+   CREATE SCHEMA public;
+   CREATE EXTENSION IF NOT EXISTS postgis;
+   ```
+
+2. **Variables nuevas del backend** (`radius-control-api` → **Environment**). Las que el Blueprint marca con `sync: false` se escriben a mano:
+
+   | Variable | Valor |
+   |---|---|
+   | `OPERATOR_PASSWORD` | Contraseña de la cuenta `operador@radiuscontrol.local` (mínimo 8 caracteres) |
+   | `MAIL_HOST` | `smtp.gmail.com` |
+   | `MAIL_USERNAME` | La cuenta de Gmail que enviará los códigos |
+   | `MAIL_PASSWORD` | Una **contraseña de aplicación** de esa cuenta (Cuenta de Google → Seguridad → Contraseñas de aplicaciones), no la contraseña normal |
+   | `MAIL_FROM` | Opcional, p. ej. `Radius Control <cuenta@gmail.com>` |
+
+   Sin correo configurado la aplicación funciona, pero los usuarios nuevos no reciben el código de verificación. Las cuentas de demostración ya vienen verificadas (`docs/DEMO_VERSION_MEJORADA.md`).
+
+3. **Fusionar el PR en `main`.** Con `autoDeployTrigger: checksPass`, Render despliega en cuanto la CI termina en verde. Si la CI ya pasó y no despliega, usa **Manual Deploy** en los dos servicios.
+
+4. **Verificar:** `/actuator/health` responde `UP`; en la aplicación, inicia sesión como `laura.gomez@example.com` / `Ciudadano123` (ciudadana) y como el operador.
+
+**Límites de esta versión en el plan gratuito:** las evidencias (fotos, video, audio) se guardan en el disco temporal del servicio, así que se pierden en cada redespliegue o reinicio. Los datos de demostración se crean al primer arranque con la base vacía y sus horas son relativas a ese momento; para refrescarlos antes de la sustentación, repite el paso 1 y redespliega el backend.

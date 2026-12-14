@@ -33,6 +33,8 @@ server {
     proxy_set_header X-Real-IP $remote_addr;
     # A free backend that was asleep can take a couple of minutes to answer
     proxy_read_timeout 180s;
+    # Evidence uploads (photos, video up to 30 MB, audio); nginx's default is 1 MB
+    client_max_body_size 32m;
   }
 
   location /ws {
