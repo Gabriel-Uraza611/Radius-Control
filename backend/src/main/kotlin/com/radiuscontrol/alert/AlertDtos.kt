@@ -6,16 +6,16 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 
 data class CreateAlertRequest(
-    @NotNull
+    @field:NotNull
     val category: Category,
 
-    @Size(max = 280)
+    @field:Size(max = 280)
     val description: String? = null,
 
-    @NotNull @DecimalMin("-90.0") @DecimalMax("90.0")
+    @field:NotNull @field:DecimalMin("-90.0") @field:DecimalMax("90.0")
     val lat: Double,
 
-    @NotNull @DecimalMin("-180.0") @DecimalMax("180.0")
+    @field:NotNull @field:DecimalMin("-180.0") @field:DecimalMax("180.0")
     val lng: Double
 )
 

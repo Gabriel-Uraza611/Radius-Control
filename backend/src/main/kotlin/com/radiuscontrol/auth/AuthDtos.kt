@@ -5,21 +5,21 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
 
 data class RegisterRequest(
-    @NotBlank @Size(max = 255)
+    @field:NotBlank @field:Size(max = 255)
     val name: String,
 
-    @NotBlank @Email @Size(max = 255)
+    @field:NotBlank @field:Email @field:Size(max = 255)
     val email: String,
 
-    @NotBlank @Size(min = 8, max = 255)
+    @field:NotBlank @field:Size(min = 8, max = 255)
     val password: String
 )
 
 data class LoginRequest(
-    @NotBlank @Email @Size(max = 255)
+    @field:NotBlank @field:Email @field:Size(max = 255)
     val email: String,
 
-    @NotBlank @Size(max = 255)
+    @field:NotBlank @field:Size(max = 255)
     val password: String
 )
 
