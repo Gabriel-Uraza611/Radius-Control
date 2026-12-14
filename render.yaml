@@ -1,0 +1,56 @@
+# Blueprint de Render: PostgreSQL + backend (Spring Boot) + frontend (nginx), plan gratuito.
+# Guía paso a paso: docs/DESPLIEGUE.md
+#
+# El nginx del frontend reenvía /api y /ws a la URL pública del backend (los servicios
+# gratuitos no reciben tráfico por la red privada). El backend llega a la base de datos
+# por la red privada, así que los tres recursos deben estar en la misma región.
+
+databases:
+  - name: radius-control-db
+    plan: free
+    region: virginia
+    postgresMajorVersion: "16"
+    databaseName: radius_control
+    user: radius
+    # Solo red privada. Para usar psql desde tu equipo, agrega tu IP en el dashboard.
+    ipAllowList: []
+
+services:
+  - type: web
+    name: radius-control-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    region: virginia
+    healthCheckPath: /actuator/health
+    # Despliega cada cambio de la rama enlazada solo si pasa la CI de GitHub Actions
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: radius-control-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION_MINUTES
+        value: "60"
+      # URL pública del frontend, p. ej. https://radius-control-web.onrender.com (sin barra final).
+      # El navegador envía su Origin y nginx lo reenvía al backend, que debe permitirlo.
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      # El plan gratuito tiene 0,1 CPU: compilar solo con C1 acelera el arranque de la JVM
+      - key: JAVA_TOOL_OPTIONS
+        value: -XX:TieredStopAtLevel=1
+
+  - type: web
+    name: radius-control-web
+    runtime: docker
+    rootDir: frontend
+    plan: free
+    region: virginia
+    healthCheckPath: /
+    autoDeployTrigger: checksPass
+    envVars:
+      # URL pública del backend, p. ej. https://radius-control-api.onrender.com (sin ruta ni barra final)
+      - key: BACKEND_URL
+        sync: false
